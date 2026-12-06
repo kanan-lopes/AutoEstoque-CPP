@@ -1,8 +1,6 @@
 #include "mainwindow.hpp"
 #include "ui_mainwindow.h"
 
-#include "bib.hpp"
-
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QHeaderView>
@@ -13,69 +11,49 @@
 #include <QTableWidget>
 #include <QTableWidgetItem>
 
-#include <stdexcept>
-#include <utility>
+#include <string>
 
-using autoestoque::ConfiguracaoReposicao;
-using autoestoque::IServicoReposicao;
-using autoestoque::Produto;
-using autoestoque::StatusPedido;
+namespace autoestoque {
 
-MainWindow::MainWindow(autoestoque::IConsultaFiliais& consulta,
-                       autoestoque::IEnvioPedidos& envio, QWidget* parent)
-    : QWidget(parent),
-      ui_(std::make_unique<Ui::MainWindow>()),
-      consulta_(consulta),
-      envio_(envio) {
+MainWindow::MainWindow(IConsultaFiliais& consulta, IEnvioPedidos& envio, QWidget* parent)
+    : QWidget(parent)
+    , ui_(std::make_unique<Ui::MainWindow>())
+    , consulta_(consulta)
+    , envio_(envio) {
     ui_->setupUi(this);
-    configurarTabela();
 
-    connect(ui_->botaoVender, &QPushButton::clicked,
-            this, &MainWindow::registrarVenda);
-    connect(ui_->botaoConsultarFiliais, &QPushButton::clicked,
-            this, &MainWindow::consultarFiliais);
-    connect(ui_->botaoSugerirTransferencia, &QPushButton::clicked,
-            this, &MainWindow::sugerirTransferencia);
-    connect(ui_->botaoGerarPedido, &QPushButton::clicked,
-            this, &MainWindow::gerarPedido);
-    connect(ui_->botaoRestaurar, &QPushButton::clicked,
-            this, &MainWindow::restaurarExemplo);
+    ui_->tabelaFiliais->setColumnCount(3);
+    ui_->tabelaFiliais->setHorizontalHeaderLabels(
+        {"Filial", "Distância (km)", "Disponível (un.)"});
+    ui_->tabelaFiliais->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui_->tabelaFiliais->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    ui_->tabelaFiliais->setSelectionBehavior(QAbstractItemView::SelectRows);
+    ui_->tabelaFiliais->verticalHeader()->setVisible(false);
 
-    auto entradasAlteradas = [this]() {
-        atualizarEstado();
-        limparResultados();
-    };
-    for (QSpinBox* campo : {ui_->quantidade, ui_->pontoPedido,
-                            ui_->estoqueMaximo, ui_->quantidadeMinima}) {
-        connect(campo, QOverload<int>::of(&QSpinBox::valueChanged),
-                this, entradasAlteradas);
-    }
-    connect(ui_->raioMaximo,
-            QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-            this, entradasAlteradas);
-    for (QLineEdit* campo : {ui_->sku, ui_->fornecedorId,
-                             ui_->lojaSolicitante}) {
-        connect(campo, &QLineEdit::textChanged, this, entradasAlteradas);
-    }
-    connect(ui_->checkRecusarTransferencia, &QCheckBox::toggled,
-            this, [this](bool) {
-                ui_->labelPedido->setText("Nenhum pedido solicitado nesta configuração.");
-            });
+    connect(ui_->botaoVender, &QPushButton::clicked, this, &MainWindow::simularVenda);
+    connect(ui_->botaoRestaurar, &QPushButton::clicked, this, &MainWindow::restaurarExemplo);
+    connect(ui_->botaoConsultarFiliais, &QPushButton::clicked, this, &MainWindow::consultarFiliais);
+    connect(ui_->botaoSugerirTransferencia, &QPushButton::clicked, this, &MainWindow::sugerirTransferencia);
+    connect(ui_->botaoGerarPedido, &QPushButton::clicked, this, &MainWindow::gerarPedido);
 
-    setStyleSheet(
-        "QGroupBox { font-weight: 600; margin-top: 9px; padding-top: 9px; }"
-        "QPushButton { padding: 6px 12px; }"
-        "QTableWidget { alternate-background-color: #f4f7fb; }"
-        "QLabel#titulo { font-size: 19px; font-weight: 700; }"
-    );
+    connect(ui_->sku, &QLineEdit::textChanged, this, &MainWindow::limparResultados);
+    connect(ui_->fornecedorId, &QLineEdit::textChanged, this, &MainWindow::limparResultados);
+    connect(ui_->lojaSolicitante, &QLineEdit::textChanged, this, &MainWindow::limparResultados);
+    connect(ui_->quantidade, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::atualizarEstado);
+    connect(ui_->quantidade, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::limparResultados);
+    connect(ui_->pontoPedido, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::atualizarEstado);
+    connect(ui_->pontoPedido, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::limparResultados);
+    connect(ui_->estoqueMaximo, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::limparResultados);
+    connect(ui_->raioMaximo, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &MainWindow::limparResultados);
+    connect(ui_->quantidadeMinima, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::limparResultados);
+
     atualizarEstado();
-    limparResultados();
 }
 
 MainWindow::~MainWindow() = default;
 
-Produto MainWindow::obterProduto() const {
-    return {
+Produto MainWindow::lerProduto() const {
+    return Produto{
         ui_->sku->text().trimmed().toStdString(),
         ui_->fornecedorId->text().trimmed().toStdString(),
         ui_->quantidade->value(),
@@ -84,39 +62,29 @@ Produto MainWindow::obterProduto() const {
     };
 }
 
-ConfiguracaoReposicao MainWindow::obterConfiguracao() const {
-    return {ui_->raioMaximo->value(), ui_->quantidadeMinima->value()};
+ConfiguracaoReposicao MainWindow::lerConfiguracao() const {
+    return ConfiguracaoReposicao{
+        ui_->raioMaximo->value(),
+        ui_->quantidadeMinima->value()
+    };
 }
 
-void MainWindow::configurarTabela() {
-    ui_->tabelaFiliais->setColumnCount(3);
-    ui_->tabelaFiliais->setHorizontalHeaderLabels({"Filial", "Distância (km)", "Unidades"});
-    ui_->tabelaFiliais->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    ui_->tabelaFiliais->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    ui_->tabelaFiliais->setSelectionMode(QAbstractItemView::NoSelection);
-    ui_->tabelaFiliais->setAlternatingRowColors(true);
+std::unique_ptr<IServicoReposicao> MainWindow::criarServico() const {
+    return IServicoReposicao::criar(consulta_, envio_, lerConfiguracao());
 }
 
 void MainWindow::atualizarEstado() {
     const int atual = ui_->quantidade->value();
     const int ponto = ui_->pontoPedido->value();
-    const bool precisaRepor = estoqueAtingiuPontoPedido(atual, ponto);
+    const bool precisaRepor = (atual <= ponto);
     ui_->statusEstoque->setText(precisaRepor
         ? "ATENÇÃO: estoque no ponto de pedido (ou abaixo). Reposição indicada."
         : "Estoque acima do ponto de pedido.");
     ui_->botaoVender->setEnabled(atual > 0);
 }
 
-void MainWindow::limparResultados() {
-    ui_->tabelaFiliais->setRowCount(0);
-    ui_->labelConsulta->setText("Consulta ainda não executada.");
-    ui_->labelSugestao->setText("Sugestão ainda não solicitada.");
-    ui_->labelPedido->setText("Pedido ainda não solicitado.");
-}
-
-void MainWindow::registrarVenda() {
+void MainWindow::simularVenda() {
     if (ui_->quantidade->value() > 0) {
-        // A mudança dispara o sinal valueChanged e atualiza o alerta.
         ui_->quantidade->setValue(ui_->quantidade->value() - 1);
     }
 }
@@ -131,83 +99,84 @@ void MainWindow::restaurarExemplo() {
     ui_->raioMaximo->setValue(10.0);
     ui_->quantidadeMinima->setValue(3);
     ui_->checkRecusarTransferencia->setChecked(false);
-    atualizarEstado();
     limparResultados();
+    atualizarEstado();
+}
+
+void MainWindow::limparResultados() {
+    ui_->tabelaFiliais->setRowCount(0);
+    ui_->labelConsulta->setText("Consulta ainda não executada.");
+    ui_->labelSugestao->setText("Sugestão ainda não solicitada.");
+    ui_->labelPedido->setText("Pedido ainda não solicitado.");
 }
 
 void MainWindow::consultarFiliais() {
-    try {
-        auto servico = IServicoReposicao::criar(consulta_, envio_, obterConfiguracao());
-        const auto ofertas = servico->consultarDisponibilidade(obterProduto());
-        ui_->tabelaFiliais->setRowCount(static_cast<int>(ofertas.size()));
-        for (int i = 0; i < static_cast<int>(ofertas.size()); ++i) {
-            const auto& oferta = ofertas[static_cast<std::size_t>(i)];
-            ui_->tabelaFiliais->setItem(i, 0,
-                new QTableWidgetItem(QString::fromStdString(oferta.lojaId)));
-            ui_->tabelaFiliais->setItem(i, 1,
-                new QTableWidgetItem(QString::number(oferta.distanciaKm, 'f', 1)));
-            ui_->tabelaFiliais->setItem(i, 2,
-                new QTableWidgetItem(QString::number(oferta.quantidade)));
-        }
-        ui_->labelConsulta->setText(ofertas.empty()
-            ? "Nenhuma filial elegível encontrada (ou dados do produto inválidos)."
-            : QString("Filiais elegíveis: %1 (ordenadas por distância).")
-                .arg(ofertas.size()));
-    } catch (const std::invalid_argument&) {
-        ui_->tabelaFiliais->setRowCount(0);
-        ui_->labelConsulta->setText("Parâmetros de reposição inválidos.");
+    const auto servico = criarServico();
+    const auto ofertas = servico->consultarDisponibilidade(lerProduto());
+
+    ui_->tabelaFiliais->setRowCount(static_cast<int>(ofertas.size()));
+    for (int i = 0; i < static_cast<int>(ofertas.size()); ++i) {
+        const auto& o = ofertas[static_cast<size_t>(i)];
+        ui_->tabelaFiliais->setItem(i, 0, new QTableWidgetItem(QString::fromStdString(o.lojaId)));
+        ui_->tabelaFiliais->setItem(i, 1, new QTableWidgetItem(QString::number(o.distanciaKm, 'f', 1)));
+        ui_->tabelaFiliais->setItem(i, 2, new QTableWidgetItem(QString::number(o.quantidade)));
+    }
+
+    if (ofertas.empty()) {
+        ui_->labelConsulta->setText("Nenhuma filial elegível encontrada para o SKU e raio informados.");
+    } else {
+        ui_->labelConsulta->setText(
+            QString("%1 filial(is) elegível(is) encontrada(s).").arg(ofertas.size()));
     }
 }
 
 void MainWindow::sugerirTransferencia() {
-    try {
-        auto servico = IServicoReposicao::criar(consulta_, envio_, obterConfiguracao());
-        const auto sugestao = servico->sugerirTransferencia(obterProduto());
-        if (sugestao.disponivel) {
-            ui_->labelSugestao->setText(
-                QString("Transferência sugerida: %1; estoque na filial: %2 unidades. "
-                        "Nenhuma transferência foi executada.")
-                    .arg(QString::fromStdString(sugestao.lojaId))
-                    .arg(sugestao.quantidade));
-        } else {
-            ui_->labelSugestao->setText(
-                "Nenhuma sugestão disponível para os dados e limites informados.");
-        }
-    } catch (const std::invalid_argument&) {
-        ui_->labelSugestao->setText("Parâmetros de reposição inválidos.");
+    const auto servico = criarServico();
+    const auto sugestao = servico->sugerirTransferencia(lerProduto());
+
+    if (!sugestao.disponivel) {
+        ui_->labelSugestao->setText(
+            "Nenhuma sugestão de transferência (estoque adequado, dados inválidos ou sem filial elegível).");
+        return;
     }
+
+    const QString lojaDestino = ui_->lojaSolicitante->text().trimmed();
+    ui_->labelSugestao->setText(
+        QString("Transferir %1 unidades de %2 para %3.")
+            .arg(sugestao.quantidade)
+            .arg(QString::fromStdString(sugestao.lojaId))
+            .arg(lojaDestino));
 }
 
 void MainWindow::gerarPedido() {
-    try {
-        auto servico = IServicoReposicao::criar(consulta_, envio_, obterConfiguracao());
-        const auto resultado = servico->gerarPedidoAoFornecedor(
-            obterProduto(), ui_->lojaSolicitante->text().trimmed().toStdString(),
-            ui_->checkRecusarTransferencia->isChecked());
+    const auto servico = criarServico();
+    const Produto produto = lerProduto();
+    const std::string lojaSolicitante = ui_->lojaSolicitante->text().trimmed().toStdString();
+    const bool recusada = ui_->checkRecusarTransferencia->isChecked();
+    const auto res = servico->gerarPedidoAoFornecedor(produto, lojaSolicitante, recusada);
 
-        switch (resultado.status) {
-        case StatusPedido::Gerado:
-            ui_->labelPedido->setText(
-                QString("Pedido gerado (envio simulado): %1 unidades para o fornecedor %2.")
-                    .arg(resultado.quantidadeSolicitada)
-                    .arg(ui_->fornecedorId->text().trimmed()));
-            break;
-        case StatusPedido::AguardandoDecisao:
-            ui_->labelPedido->setText(
-                "Aguardando decisão: existe filial elegível. "
-                "Marque 'Transferência recusada' para autorizar compra externa.");
-            break;
-        case StatusPedido::EstoqueAdequado:
-            ui_->labelPedido->setText("Estoque adequado: nenhum pedido foi gerado.");
-            break;
-        case StatusPedido::DadosInvalidos:
-            ui_->labelPedido->setText("Dados inválidos: pedido não gerado.");
-            break;
-        case StatusPedido::FalhaEnvio:
-            ui_->labelPedido->setText("Falha no envio: pedido não confirmado.");
-            break;
-        }
-    } catch (const std::invalid_argument&) {
-        ui_->labelPedido->setText("Parâmetros de reposição inválidos.");
+    switch (res.status) {
+    case StatusPedido::EstoqueAdequado:
+        ui_->labelPedido->setText("Estoque adequado: nenhum pedido gerado.");
+        break;
+    case StatusPedido::AguardandoDecisao:
+        ui_->labelPedido->setText(
+            "Aguardando decisão: há filial elegível para transferência. Marque a recusa para pedir ao fornecedor.");
+        break;
+    case StatusPedido::Gerado:
+        ui_->labelPedido->setText(
+            QString("Pedido gerado ao fornecedor %1: %2 unidades do SKU %3.")
+                .arg(QString::fromStdString(produto.fornecedorId))
+                .arg(res.quantidadeSolicitada)
+                .arg(QString::fromStdString(produto.sku)));
+        break;
+    case StatusPedido::DadosInvalidos:
+        ui_->labelPedido->setText("Dados inválidos: verifique SKU, fornecedor e limites de estoque.");
+        break;
+    case StatusPedido::FalhaEnvio:
+        ui_->labelPedido->setText("Falha no envio: o integrador do fornecedor recusou ou falhou ao processar.");
+        break;
     }
 }
+
+} // namespace autoestoque

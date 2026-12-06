@@ -8,11 +8,23 @@
 *.exe
 *.obj
 *.out
-# Qt Creator / builds
+
+# Qt Creator / qmake / builds
 build*/
+debug/
+release/
 CMakeFiles/
 CMakeCache.txt
 *.user
 *.pro.user
+.qmake.stash
+ui_*.h
+moc_*.cpp
+moc_*.h
+*.moc
+qt/Makefile*
+test/gui/Makefile*
+
+# IDEs
 .vscode/
 .idea/

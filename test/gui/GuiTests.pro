@@ -9,16 +9,14 @@ DESTDIR = $$clean_path($$PWD/../../bin)
 SOURCES += \
     test_gui.cpp \
     ../../src/gui/mainwindow.cpp \
-    ../../src/ServicoReposicaoImpl.cpp \
-    ../../src/bib.cpp
+    ../../src/ServicoReposicaoImpl.cpp
 
 HEADERS += \
     ../../include/IServicoReposicao.hpp \
     ../../include/IConsultaFiliais.hpp \
     ../../include/IEnvioPedidos.hpp \
     ../../include/TiposDominio.hpp \
-    ../../src/gui/mainwindow.hpp \
-    ../../src/bib.hpp
+    ../../src/gui/mainwindow.hpp
 
 FORMS += ../../src/gui/mainwindow.ui
 INCLUDEPATH += ../../include ../../src ../../src/gui .
