@@ -1,17 +1,14 @@
 #include "IServicoReposicao.hpp"
 
-#include <iostream>
-#include <string>
-#include <vector>
+#include "demo/SimulacaoReposicao.hpp"
+#include "gui/mainwindow.hpp"
 
-using namespace autoestoque;
+int main(int argc, char* argv[]) {
+    QApplication app(argc, argv);
 
-class ConsultaDemonstracao final : public IConsultaFiliais {
-public:
-    std::vector<OfertaFilial> consultar(const std::string&) const override {
-        return {{"FILIAL-A", 4.0, 8}, {"FILIAL-B", 12.0, 9}};
-    }
-};
+    // As interfaces externas são simuladas nesta versão da aplicação Qt.
+    autoestoque::ConsultaFiliaisDemo consulta;
+    autoestoque::EnvioPedidosDemo envio;
 
 class EnvioDemonstracao final : public IEnvioPedidos {
 public:

@@ -12,7 +12,9 @@ Implementação da camada de lógica de negócio desacoplada com **um serviço**
 - **Factory Method:** A criação do serviço concreto (`ServicoReposicaoImpl`, encapsulado em `src/`) é feita exclusivamente via `IServicoReposicao::criar(consulta, envio, config)`, ocultando detalhes internos de implementação dos clientes (CLI, GUI e suítes de teste).
 - **Inversão de Dependência:** As integrações externas com outras lojas e fornecedores são abstraídas por `IConsultaFiliais` e `IEnvioPedidos`. A demonstração e os testes utilizam implementações simuladas, sem comunicação real de rede ou envio real de e-mail.
 
-## Organização
+Todas as integrações externas são **simuladas**: `ConsultaFiliaisDemo` fornece dados locais e `EnvioPedidosDemo` armazena pedidos em memória. Nenhum e-mail, compra, transferência física ou requisição de rede é realizada.
+
+## Diretórios e entradas
 
 ```text
 AutoEstoque-CPP/
@@ -37,7 +39,7 @@ AutoEstoque-CPP/
 │   ├── main.cpp                  # Ponto de entrada da aplicação gráfica (GUI)
 │   └── AutoEstoqueQt.pro         # Projeto qmake da aplicação Qt
 ├── test/
-│   ├── funcional/
+│   ├── funcional/               # três funções cobrindo 13 cenários
 │   │   ├── main.cpp
 │   │   ├── funcional_tests.h
 │   │   └── funcional_tests.cpp
@@ -49,7 +51,10 @@ AutoEstoque-CPP/
 │       ├── GuiTests.pro          # Projeto qmake dos testes automatizados da GUI
 │       └── test_gui.cpp
 ├── doc/
-├── Makefile
+│   ├── INTEGRACAO_QT.md
+│   ├── CENARIOS_GUI_QT.md
+│   └── GUIA_GITFLOW.md
+├── Makefile                     # testes C++ independentes do Qt
 └── .gitignore
 
 ```

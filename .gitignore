@@ -1,12 +1,13 @@
-# Build - nenhum binario ou objeto deve ser versionado
+# Binarios e objetos gerados pela compilacao.
 /bin/*
 !/bin/.gitkeep
 *.o
+*.obj
 *.a
+*.lib
 *.so
 *.dll
 *.exe
-*.obj
 *.out
 
 # Qt Creator / qmake / builds
