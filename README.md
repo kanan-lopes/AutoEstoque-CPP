@@ -1,105 +1,109 @@
-# AutoEstoque — Integração Qt com API v2 de Reposição
+# AutoEstoque — API C++ de Reposição de Estoque & Interface Qt
 
-Versão demonstrativa do AutoEstoque com interface Qt Widgets, baseada no **Serviço de Reposição de Estoque** (API v2). A lógica de negócio permanece em C++17; a GUI é uma camada de apresentação.
+Implementação da camada de lógica de negócio desacoplada com **um serviço** (`IServicoReposicao`) e **três funcionalidades principais**, conforme a especificação API v2:
 
-## Funcionalidades disponíveis
+- **F01** — Consultar disponibilidade de produto em filiais próximas (`consultarDisponibilidade`).
+- **F02** — Sugerir transferência entre lojas quando o produto atingir o ponto de pedido (`sugerirTransferencia`).
+- **F03** — Gerar pedido ao fornecedor se necessário, respeitando a decisão sobre transferência (`gerarPedidoAoFornecedor`).
 
-- **Apoio ao monitoramento (mini demo anterior):** simular uma venda e atualizar o alerta quando a quantidade atinge o ponto de pedido.
-- **F01 — Consultar disponibilidade:** identificar filiais dentro do raio máximo e com estoque mínimo configurado. Ofertas são ordenadas por distância.
-- **F02 — Sugerir transferência:** informar a filial elegível mais próxima quando o estoque chega ao ponto de pedido.
-- **F03 — Gerar pedido ao fornecedor:** confirmar solicitação de compra se não houver filial elegível ou se a transferência for explicitamente recusada. Se existir oferta e não houver recusa, a API retorna `AguardandoDecisao`.
+## Arquitetura e Desacoplamento
 
-Todas as integrações externas são **simuladas**: `ConsultaFiliaisDemo` fornece dados locais e `EnvioPedidosDemo` armazena pedidos em memória. Nenhum e-mail, compra, transferência física ou requisição de rede é realizada.
+- **Contratos Públicos (`include/`):** Toda a comunicação com a regra de negócio ocorre exclusivamente através da interface abstrata `IServicoReposicao` e dos modelos de domínio definidos em `TiposDominio.hpp`.
+- **Factory Method:** A criação do serviço concreto (`ServicoReposicaoImpl`, encapsulado em `src/`) é feita exclusivamente via `IServicoReposicao::criar(consulta, envio, config)`, ocultando detalhes internos de implementação dos clientes (CLI, GUI e suítes de teste).
+- **Inversão de Dependência:** As integrações externas com outras lojas e fornecedores são abstraídas por `IConsultaFiliais` e `IEnvioPedidos`. A demonstração e os testes utilizam implementações simuladas, sem comunicação real de rede ou envio real de e-mail.
 
-## Diretórios e entradas
+## Organização
 
 ```text
 AutoEstoque-CPP/
-├── bin/                         # binários locais ignorados pelo Git
+├── bin/                          # .o, .exe e demais binários (ignorados no Git)
+├── include/                      # Contratos públicos e tipos de domínio
+│   ├── IServicoReposicao.hpp     # Interface do serviço e Factory Method
+│   ├── IConsultaFiliais.hpp      # Abstração de consulta às filiais
+│   ├── IEnvioPedidos.hpp         # Abstração de envio de pedidos ao fornecedor
+│   └── TiposDominio.hpp          # Estruturas (Produto, OfertaFilial, Pedido, etc.) e enums
 ├── src/
-│   ├── main.cpp                 # main do produto Qt (substitui a antiga demo CLI)
-│   ├── ServicoReposicao.hpp     # API v2 — mantida
-│   ├── ServicoReposicao.cpp     # API v2 — mantida
-│   ├── bib.hpp / bib.cpp        # regra do ponto de pedido — mantida
-│   ├── gui/
-│   │   ├── mainwindow.hpp
-│   │   ├── mainwindow.cpp
-│   │   └── mainwindow.ui         # formulário editável no Qt Designer
-│   └── demo/
-│       ├── SimulacaoReposicao.hpp
-│       └── SimulacaoReposicao.cpp
+│   ├── main.cpp                  # Executável de demonstração em linha de comando (CLI)
+│   ├── ServicoReposicaoImpl.hpp  # Declaração da implementação concreta
+│   ├── ServicoReposicaoImpl.cpp  # Implementação concreta da lógica de reposição
+│   ├── demo/
+│   │   ├── SimulacaoReposicao.hpp
+│   │   └── SimulacaoReposicao.cpp
+│   └── gui/
+│       ├── mainwindow.hpp        # Janela principal Qt (desacoplada via IServicoReposicao)
+│       ├── mainwindow.cpp
+│       └── mainwindow.ui
+├── qt/
+│   ├── main.cpp                  # Ponto de entrada da aplicação gráfica (GUI)
+│   └── AutoEstoqueQt.pro         # Projeto qmake da aplicação Qt
 ├── test/
-│   ├── funcional/               # três funções cobrindo 13 cenários
+│   ├── funcional/
 │   │   ├── main.cpp
 │   │   ├── funcional_tests.h
 │   │   └── funcional_tests.cpp
-│   ├── unit/                    # 9 verificações unitárias
+│   ├── unit/
 │   │   ├── main.cpp
 │   │   ├── unit_tests.h
 │   │   └── unit_tests.cpp
 │   └── gui/
-│       └── test_gui.cpp         # 14 testes Qt Test com QTEST_MAIN
-├── qt/
-│   ├── AutoEstoqueQt.pro        # projeto GUI
-│   └── tests/GuiTests.pro       # projeto dos testes GUI
+│       ├── GuiTests.pro          # Projeto qmake dos testes automatizados da GUI
+│       └── test_gui.cpp
 ├── doc/
-│   ├── INTEGRACAO_QT.md
-│   ├── CENARIOS_GUI_QT.md
-│   └── GUIA_GITFLOW.md
-├── Makefile                     # testes C++ independentes do Qt
+├── Makefile
 └── .gitignore
+
 ```
 
-**Três arquivos `main.cpp` explícitos:** `src/main.cpp`, `test/funcional/main.cpp` e `test/unit/main.cpp`. O Qt Test declara sua entrada dentro de `test/gui/test_gui.cpp` pela macro `QTEST_MAIN`, sem criar outro arquivo chamado `main.cpp`.
+## Build e Execução
 
-## Compilação no Windows
+### 1. Núcleo de Negócio, CLI e Testes Automatizados (`g++` e GNU Make)
 
-### Aplicação Qt (Qt Creator)
+```bash
+make
+./bin/autoestoque
+make funcional
+make unit
+make test
+make clean
 
-1. Abra `qt/AutoEstoqueQt.pro` no **Qt Creator**.
-2. Selecione um kit **Desktop Qt 6** instalado e configurado.
-3. Compile e execute. O projeto compila os arquivos de `src` e gera `bin/AutoEstoqueQt.exe` (ou saída equivalente conforme o kit).
-4. Em `src/gui/mainwindow.ui`, use **Open with Qt Designer** para editar a tela visualmente.
-
-Use o mesmo kit de Qt para a aplicação e para os testes de GUI. Um Qt **MSVC** deve ser compilado com MSVC; um Qt **MinGW** deve ser compilado com o MinGW correspondente. O `mingw32-make` das suítes C++ abaixo não precisa linkar bibliotecas Qt.
-
-### Testes Qt da interface
-
-1. Abra `qt/tests/GuiTests.pro` no Qt Creator, como projeto separado.
-2. Selecione o mesmo kit Desktop Qt utilizado na aplicação.
-3. Compile e execute `testeGuiAutoEstoque` pelo Qt Creator. O projeto usa `Qt Test` (`QTEST_MAIN`, `QTest::mouseClick`, `QCOMPARE`).
-4. Confirme a saída com os casos aprovados e **0 failed** antes de publicar evidência de aprovação.
-
-### Testes da API C++ (terminal do VS Code)
-
-```powershell
-mingw32-make funcional
-mingw32-make unit
-# ou todos:
-mingw32-make test
 ```
 
-`mingw32-make` sem argumentos executa as duas suítes C++ e informa que o produto gráfico deve ser construído pelo Qt Creator. O executável do produto **não** é mais compilado pelo Makefile C++ puro porque `src/main.cpp` usa Qt.
+No Windows com MinGW/MSYS2 (`mingw32-make`), os executáveis gerados são:
 
-## Uso manual da demo
+* `bin/autoestoque.exe` — Demonstração via terminal (CLI)
+* `bin/teste_funcional.exe` — Testes funcionais das regras F01–F03
+* `bin/teste_unitario.exe` — Testes unitários isolados de validação e limites
 
-**Configuração inicial:** SKU SSD480, fornecedor FORN01, loja MATRIZ, estoque atual 5, ponto de pedido 5, estoque máximo 20, raio 10 km, mínimo 3 unidades.
+### 2. Interface Gráfica e Testes de GUI (`Qt 6 / qmake`)
 
-1. **F01:** clique em **Consultar filiais elegíveis**. Aparece FILIAL-A a 4 km com 8 unidades. FILIAL-B (12 km) e FILIAL-C (2 unidades) são filtradas.
-2. **F02:** clique em **Obter sugestão**. A GUI mostra FILIAL-A. Não é realizada transferência física.
-3. **F03, alternativa pendente:** clique em **Gerar pedido (simulado)** sem marcar recusa. Resultado: `AguardandoDecisao`, sem envio.
-4. **F03, recusa:** marque **Transferência sugerida foi recusada** e clique novamente. Resultado: `Gerado`, quantidade 15 (20 − 5), envio simulado.
-5. **F03, sem filial elegível:** restaure o exemplo, aumente **Quantidade mínima** para 100 e clique em gerar pedido. Não haverá oferta elegível; o pedido pode ser gerado sem recusa.
-6. **Estoque adequado:** restaure o exemplo, altere estoque atual para 6 e teste F02 e F03: nenhuma sugestão e nenhum pedido.
-7. **Venda simulada:** altere estoque atual para 6 e clique em **Simular venda (-1)**. A quantidade cai para 5 e o alerta muda.
+**Pelo Qt Creator:**
 
-Modificações nos parâmetros limpam resultados anteriores da interface para evitar mostrar informação desatualizada.
+* Abra `qt/AutoEstoqueQt.pro` para compilar e executar a interface gráfica interativa (`bin/AutoEstoqueQt.exe`).
+* Abra `test/gui/GuiTests.pro` para compilar e executar a suíte de testes automatizados da interface com `QtTest` (`bin/testeGui.exe`).
 
-## Limites
+**Pelo terminal (com a pasta `bin` do Qt no `PATH`):**
 
-- Não existem banco de dados, autenticação, serviços de rede, compra externa ou transferência real nesta versão.
-- A quantidade informada na sugestão F02 é **estoque disponível na filial**, não quantidade efetivamente transferida.
-- Os KPIs da API são especificados no documento de projeto, mas a interface ainda não registra séries históricas para calculá-los.
-- A API v2 e os 13 cenários da Sprint 03 foram preservados, sem alterar as regras de reposição.
+```bash
+# Aplicação gráfica
+cd qt
+qmake AutoEstoqueQt.pro
+mingw32-make
+../bin/AutoEstoqueQt.exe
 
-Veja `doc/INTEGRACAO_QT.md` para detalhes das mudanças e `doc/CENARIOS_GUI_QT.md` para rastreabilidade dos testes.
+# Testes automatizados da GUI
+cd ../test/gui
+qmake GuiTests.pro
+mingw32-make
+../../bin/testeGui.exe
+
+```
+
+## Rastreabilidade de Testes
+
+| Camada / Funcionalidade | Arquivo de Teste | Cobertura |
+| --- | --- | --- |
+| **F01** (Consulta de filiais) | `test/funcional/funcional_tests.cpp` | `consultarDisponibilidadeFuncionalTest()` (T01–T04) |
+| **F02** (Sugestão de transferência) | `test/funcional/funcional_tests.cpp` | `sugerirTransferenciaFuncionalTest()` (T01–T03) |
+| **F03** (Pedido ao fornecedor) | `test/funcional/funcional_tests.cpp` | `gerarPedidoAoFornecedorFuncionalTest()` (T01–T06) |
+| **Regras e validações isoladas** | `test/unit/unit_tests.cpp` | Testes unitários de fronteira e validação da API |
+| **Interface Gráfica (`MainWindow`)** | `test/gui/test_gui.cpp` | 16 casos de teste via `QtTest` cobrindo F01–F03 e estado da UI |
