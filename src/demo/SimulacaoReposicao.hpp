@@ -1,6 +1,7 @@
 #pragma once
 
-#include "ServicoReposicao.hpp"
+#include "IConsultaFiliais.hpp"
+#include "IEnvioPedidos.hpp"
 
 #include <string>
 #include <vector>
