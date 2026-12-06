@@ -1,6 +1,6 @@
 # AutoEstoque - Sprint 03: produto, testes funcionais e testes unitarios
 CXX ?= g++
-CPPFLAGS ?= -Isrc
+CPPFLAGS ?= -Iinclude -Isrc
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic -O2
 BIN := bin
 
@@ -26,10 +26,10 @@ $(BIN)/%.o: src/%.cpp | $(BIN)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 $(BIN)/funcional_%.o: test/funcional/%.cpp | $(BIN)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -Itest/funcional -c $< -o $@
 
 $(BIN)/unit_%.o: test/unit/%.cpp | $(BIN)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -Itest/unit -c $< -o $@
 
 $(BIN)/autoestoque$(EXE): $(OBJ_PRODUTO)
 	$(CXX) $^ -o $@
