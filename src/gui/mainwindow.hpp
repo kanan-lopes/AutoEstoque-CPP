@@ -1,38 +1,42 @@
 #pragma once
 
-#include "ServicoReposicao.hpp"
+#include "IServicoReposicao.hpp"
 
 #include <QWidget>
 #include <memory>
 
-namespace Ui { class MainWindow; }
+QT_BEGIN_NAMESPACE
+namespace Ui {
+class MainWindow;
+}
+QT_END_NAMESPACE
 
-// A GUI converte ações do usuário em chamadas à API, sem implementar
-// as regras de filtragem de filiais ou emissão de pedidos.
-class MainWindow final : public QWidget {
+namespace autoestoque {
+
+class MainWindow : public QWidget {
     Q_OBJECT
 
 public:
-    explicit MainWindow(autoestoque::IConsultaFiliais& consulta,
-                        autoestoque::IEnvioPedidos& envio,
-                        QWidget* parent = nullptr);
+    MainWindow(IConsultaFiliais& consulta, IEnvioPedidos& envio, QWidget* parent = nullptr);
     ~MainWindow() override;
 
 private slots:
+    void atualizarEstado();
+    void simularVenda();
+    void restaurarExemplo();
     void consultarFiliais();
     void sugerirTransferencia();
     void gerarPedido();
-    void registrarVenda();
-    void restaurarExemplo();
-    void atualizarEstado();
     void limparResultados();
 
 private:
-    std::unique_ptr<Ui::MainWindow> ui_;
-    autoestoque::IConsultaFiliais& consulta_;
-    autoestoque::IEnvioPedidos& envio_;
+    Produto lerProduto() const;
+    ConfiguracaoReposicao lerConfiguracao() const;
+    std::unique_ptr<IServicoReposicao> criarServico() const;
 
-    autoestoque::Produto obterProduto() const;
-    autoestoque::ConfiguracaoReposicao obterConfiguracao() const;
-    void configurarTabela();
+    std::unique_ptr<Ui::MainWindow> ui_;
+    IConsultaFiliais& consulta_;
+    IEnvioPedidos& envio_;
 };
+
+} // namespace autoestoque
