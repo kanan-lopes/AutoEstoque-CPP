@@ -1,26 +1,30 @@
-# Binarios e objetos gerados pela compilacao.
+# Build - nenhum binario ou objeto deve ser versionado
 /bin/*
 !/bin/.gitkeep
 *.o
-*.obj
 *.a
-*.lib
 *.so
 *.dll
 *.exe
+*.obj
 *.out
-# Qt Creator / qmake / CMake e build shadow.
+
+# Qt Creator / qmake / builds
 build*/
-**/build*/
+debug/
+release/
+CMakeFiles/
+CMakeCache.txt
 *.user
 *.pro.user
 .qmake.stash
+ui_*.h
+moc_*.cpp
+moc_*.h
+*.moc
 qt/Makefile*
-qt/tests/Makefile*
-**/moc_*.cpp
-**/ui_*.h
-**/*.moc
-CMakeFiles/
-CMakeCache.txt
+test/gui/Makefile*
+
+# IDEs
 .vscode/
 .idea/
