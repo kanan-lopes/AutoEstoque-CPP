@@ -1,0 +1,19 @@
+# Doxygen - documentacao de codigo do AutoEstoque.   Uso:  make docs   (ou: doxygen Doxyfile)
+PROJECT_NAME           = "AutoEstoque"
+PROJECT_BRIEF          = "Reposicao de estoque em 3 camadas (apresentacao, negocio, dados)"
+OUTPUT_DIRECTORY       = doc/api
+OUTPUT_LANGUAGE        = Brazilian
+INPUT                  = include src README.md doc/ARQUITETURA.md doc/HANDLE_BODY.md doc/STATUS_SPRINTS.md doc/INTEGRACAO_QT.md
+FILE_PATTERNS          = *.hpp *.cpp *.h *.md
+RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */third_party/* */bin/*
+USE_MDFILE_AS_MAINPAGE = README.md
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+JAVADOC_AUTOBRIEF      = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = NO
+PREDEFINED             = AE_DADOS_API= AE_NEGOCIO_API= AE_APRESENTACAO_API=
