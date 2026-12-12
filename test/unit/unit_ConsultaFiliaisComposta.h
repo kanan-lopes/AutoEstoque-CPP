@@ -1,0 +1,9 @@
+#ifndef UNIT_CONSULTAFILIAISCOMPOSTA
+#define UNIT_CONSULTAFILIAISCOMPOSTA
+void unit_ConsultaFiliaisComposta_constructor(void);
+void unit_ConsultaFiliaisComposta_nome(void);
+void unit_ConsultaFiliaisComposta_quantidadeFilhos(void);
+void unit_ConsultaFiliaisComposta_adicionar(void);
+void unit_ConsultaFiliaisComposta_consultar(void);
+void run_unit_tests_ConsultaFiliaisComposta(void);
+#endif

@@ -1,0 +1,6 @@
+#ifndef UNIT_OFERTAREPOSITORIOSQLITE
+#define UNIT_OFERTAREPOSITORIOSQLITE
+void unit_OfertaRepositorioSqlite_salvar(void);
+void unit_OfertaRepositorioSqlite_consultar(void);
+void run_unit_tests_OfertaRepositorioSqlite(void);
+#endif

@@ -1,6 +1,6 @@
 # Cenários de testes da interface Qt — BDD
 
-Os testes abaixo exercitam `test/gui/test_gui.cpp`, com `QTest::mouseClick()` e verificações dos componentes do formulário. **Esses testes são adicionais** aos 13 cenários funcionais e 9 verificações unitárias da API v2.
+Os testes abaixo exercitam `test/gui/test_gui.cpp`, com `QTest::mouseClick()` e verificações dos componentes do formulário. **Esses testes são adicionais** aos testes funcionais, aos cenários BDD (`test/bdd/features`) e aos testes unitários.
 
 | ID | DADO QUE | QUANDO | ENTÃO |
 |---|---|---|---|
@@ -18,12 +18,13 @@ Os testes abaixo exercitam `test/gui/test_gui.cpp`, com `QTest::mouseClick()` e 
 | GUI-12 | Fornecedor está vazio | Solicito pedido | Retorna dados inválidos; nada é enviado |
 | GUI-13 | A porta de envio simulada falha | Solicito pedido sem filial elegível | GUI mostra falha no envio |
 | GUI-14 | Resultado de consulta já está apresentado | Altero a quantidade do produto | A tabela é limpa para evitar dados obsoletos |
+| GUI-15 | Filial gravada em banco SQLite real | Consulto filiais e gero o pedido recusando a transferência | A tabela mostra a filial do banco e o pedido de 15 unidades fica gravado no banco |
 
-As portas externas são substituídas por dublês `ConsultaFake` e `EnvioFake`, definidos no próprio arquivo de teste. A API chamada pelos botões é a implementação real `ServicoReposicao`.
+Nos casos GUI-01 a GUI-14 as portas externas são substituídas por dublês `ConsultaFake` e `EnvioFake`; o GUI-15 usa o banco SQLite real (em memória). Em todos, a API chamada pelos botões é a implementação real (`ServicoReposicaoHandle`).
 
 ## Executar no Qt Creator
 
-1. Abrir `qt/tests/GuiTests.pro`.
+1. Abrir `qt/AutoEstoque.pro` (compila as bibliotecas e depois `test/gui/GuiTests.pro`).
 2. Selecionar kit Qt Desktop com módulo Qt Test.
-3. Compilar e executar; observar a saída dos 14 métodos e do teste de inicialização/encerramento da suíte.
+3. Compilar e executar; observar a saída dos 15 métodos e do teste de inicialização/encerramento da suíte (17 itens no total).
 4. Confirmar `0 failed` e registrar a evidência de execução.

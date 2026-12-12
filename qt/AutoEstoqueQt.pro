@@ -1,23 +1,9 @@
-QT += core gui widgets
-CONFIG += c++17
+# Executavel da GUI: raiz de composicao (injeta dados -> negocio -> apresentacao).
+include(comum.pri)
 TEMPLATE = app
+QT += core gui widgets
 TARGET = AutoEstoqueQt
-
-DESTDIR = $$clean_path($$PWD/../bin)
-
-SOURCES += \
-    main.cpp \
-    ../src/gui/mainwindow.cpp \
-    ../src/demo/SimulacaoReposicao.cpp \
-    ../src/ServicoReposicaoImpl.cpp
-
-HEADERS += \
-    ../include/IServicoReposicao.hpp \
-    ../include/IConsultaFiliais.hpp \
-    ../include/IEnvioPedidos.hpp \
-    ../include/TiposDominio.hpp \
-    ../src/gui/mainwindow.hpp \
-    ../src/demo/SimulacaoReposicao.hpp
-
-FORMS += ../src/gui/mainwindow.ui
-INCLUDEPATH += ../include ../src ../src/gui ../src/demo
+SOURCES += main.cpp
+INCLUDEPATH += $$PWD/../src
+LIBS += -L$$DESTDIR -lae_apresentacao_gui -lae_negocio -lae_dados
+unix: QMAKE_RPATHDIR += $$DESTDIR

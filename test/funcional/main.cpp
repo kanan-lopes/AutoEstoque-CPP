@@ -11,10 +11,16 @@ int main() {
         std::cout << "PASS F02 - Sugerir transferencia\n";
         gerarPedidoAoFornecedorFuncionalTest();
         std::cout << "PASS F03 - Gerar pedido ao fornecedor\n";
+        persistenciaFuncionalTest();
+        std::cout << "PASS F04 - Persistencia em SQLite\n";
+        redeCompostaFuncionalTest();
+        std::cout << "PASS F05 - Rede composta de filiais\n";
+        politicaCustomizadaFuncionalTest();
+        std::cout << "PASS F06 - Politica de reposicao customizada\n";
     } catch (const std::exception& erro) {
         std::cerr << "FALHA nos testes funcionais: " << erro.what() << '\n';
         return 1;
     }
-    std::cout << "TOTAL: 3/3 testes funcionais aprovados (13 cenarios internos)\n";
+    std::cout << "TOTAL: 6/6 testes funcionais aprovados\n";
     return 0;
 }
