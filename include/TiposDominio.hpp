@@ -50,3 +50,13 @@ struct ConfiguracaoReposicao {
 };
 
 } // namespace autoestoque
+
+namespace autoestoque {
+
+inline bool produtoValido(const Produto& produto) {
+    return !produto.sku.empty() && !produto.fornecedorId.empty() &&
+           produto.quantidadeAtual >= 0 && produto.pontoPedido >= 0 &&
+           produto.estoqueMaximo >= produto.pontoPedido;
+}
+
+} // namespace autoestoque
