@@ -1,109 +1,71 @@
-# AutoEstoque — API C++ de Reposição de Estoque & Interface Qt
+# AutoEstoque — Reposição de estoque em 3 camadas (C++17)
 
-Implementação da camada de lógica de negócio desacoplada com **um serviço** (`IServicoReposicao`) e **três funcionalidades principais**, conforme a especificação API v2:
+Sistema de reposição de estoque com **três funcionalidades**:
 
-- **F01** — Consultar disponibilidade de produto em filiais próximas (`consultarDisponibilidade`).
-- **F02** — Sugerir transferência entre lojas quando o produto atingir o ponto de pedido (`sugerirTransferencia`).
-- **F03** — Gerar pedido ao fornecedor se necessário, respeitando a decisão sobre transferência (`gerarPedidoAoFornecedor`).
+- **F01** — consultar disponibilidade de um produto em filiais próximas;
+- **F02** — sugerir transferência entre lojas quando o produto atinge o ponto de pedido;
+- **F03** — gerar pedido ao fornecedor, respeitando a decisão sobre a transferência;
 
-## Arquitetura e Desacoplamento
+mais **persistência em SQLite** (estoque, ofertas das filiais e pedidos), **rede de filiais em
+hierarquia** (Composite) e **política de reposição customizável** (inversão de controle).
 
-- **Contratos Públicos (`include/`):** Toda a comunicação com a regra de negócio ocorre exclusivamente através da interface abstrata `IServicoReposicao` e dos modelos de domínio definidos em `TiposDominio.hpp`.
-- **Factory Method:** A criação do serviço concreto (`ServicoReposicaoImpl`, encapsulado em `src/`) é feita exclusivamente via `IServicoReposicao::criar(consulta, envio, config)`, ocultando detalhes internos de implementação dos clientes (CLI, GUI e suítes de teste).
-- **Inversão de Dependência:** As integrações externas com outras lojas e fornecedores são abstraídas por `IConsultaFiliais` e `IEnvioPedidos`. A demonstração e os testes utilizam implementações simuladas, sem comunicação real de rede ou envio real de e-mail.
+Entregue como **executável + 3 componentes dinâmicos** (DLL/SO): dados, negócio e apresentação.
+Detalhes em [doc/ARQUITETURA.md](doc/ARQUITETURA.md); o idioma Handle/Body em
+[doc/HANDLE_BODY.md](doc/HANDLE_BODY.md); o que está pronto por sprint em
+[doc/STATUS_SPRINTS.md](doc/STATUS_SPRINTS.md).
 
 ## Organização
 
 ```text
 AutoEstoque-CPP/
-├── bin/                          # .o, .exe e demais binários (ignorados no Git)
-├── include/                      # Contratos públicos e tipos de domínio
-│   ├── IServicoReposicao.hpp     # Interface do serviço e Factory Method
-│   ├── IConsultaFiliais.hpp      # Abstração de consulta às filiais
-│   ├── IEnvioPedidos.hpp         # Abstração de envio de pedidos ao fornecedor
-│   └── TiposDominio.hpp          # Estruturas (Produto, OfertaFilial, Pedido, etc.) e enums
+├── include/                 # API pública: só interfaces, tipos e HandleBody.hpp
 ├── src/
-│   ├── main.cpp                  # Executável de demonstração em linha de comando (CLI)
-│   ├── ServicoReposicaoImpl.hpp  # Declaração da implementação concreta
-│   ├── ServicoReposicaoImpl.cpp  # Implementação concreta da lógica de reposição
-│   ├── demo/
-│   │   ├── SimulacaoReposicao.hpp
-│   │   └── SimulacaoReposicao.cpp
-│   └── gui/
-│       ├── mainwindow.hpp        # Janela principal Qt (desacoplada via IServicoReposicao)
-│       ├── mainwindow.cpp
-│       └── mainwindow.ui
-├── qt/
-│   ├── main.cpp                  # Ponto de entrada da aplicação gráfica (GUI)
-│   └── AutoEstoqueQt.pro         # Projeto qmake da aplicação Qt
+│   ├── main.cpp             # executável de console (raiz de composição / injeção)
+│   ├── dados/               # componente ae_dados: Singleton, Data Mappers, Abstract Factory (SQLite)
+│   ├── negocio/             # componente ae_negocio: serviços, política padrão, Composite
+│   ├── apresentacao/        # componente ae_apresentacao: interface de console
+│   ├── gui/                 # componente ae_apresentacao_gui: janela Qt (+ .ui)
+│   └── demo/                # dublês e exemplo de política do cliente (compilados com quem usa)
+├── third_party/sqlite/      # SQLite 3.46.1 (amalgamation, domínio público) — nada a instalar
+├── qt/                      # projetos qmake: AutoEstoque.pro (raiz), componentes, executável da GUI
 ├── test/
-│   ├── funcional/
-│   │   ├── main.cpp
-│   │   ├── funcional_tests.h
-│   │   └── funcional_tests.cpp
-│   ├── unit/
-│   │   ├── main.cpp
-│   │   ├── unit_tests.h
-│   │   └── unit_tests.cpp
-│   └── gui/
-│       ├── GuiTests.pro          # Projeto qmake dos testes automatizados da GUI
-│       └── test_gui.cpp
-├── doc/
-├── Makefile
-└── .gitignore
-
+│   ├── unit/                # unit_<Classe>.h/.cpp  +  unit_tests.* (globais)  +  main.cpp
+│   ├── funcional/           # 6 testes funcionais (F01–F06)
+│   ├── bdd/                 # runner Gherkin + features/*.feature (aceitação BDD)
+│   └── gui/                 # testes de aceitação da GUI (QtTest)
+├── doc/                     # arquitetura, Handle/Body, status, cenários da GUI, Gitflow
+├── Doxyfile  Makefile  bin/
 ```
 
-## Build e Execução
-
-### 1. Núcleo de Negócio, CLI e Testes Automatizados (`g++` e GNU Make)
+## Build e execução (g++ e GNU Make — Linux, ou MinGW/MSYS2 no Windows)
 
 ```bash
-make
-./bin/autoestoque
-make funcional
-make unit
-make test
+make                       # bin/autoestoque + libae_dados / libae_negocio / libae_apresentacao
+./bin/autoestoque          # console; banco em ./autoestoque.db  (ou: ./bin/autoestoque outro.db)
+make test                  # unitários + funcionais + BDD
+make unit | make funcional | make bdd
+make docs                  # Doxygen -> doc/api/html/index.html
 make clean
-
 ```
 
-No Windows com MinGW/MSYS2 (`mingw32-make`), os executáveis gerados são:
+No Windows (MSYS2 MinGW64): `mingw32-make` e `mingw32-make test`; as DLLs ficam em `bin/` junto do `.exe`.
 
-* `bin/autoestoque.exe` — Demonstração via terminal (CLI)
-* `bin/teste_funcional.exe` — Testes funcionais das regras F01–F03
-* `bin/teste_unitario.exe` — Testes unitários isolados de validação e limites
+Comandos do console (`ajuda` lista todos): `produto`, `produtos`, `filial`, `filiais`, `transferir`,
+`pedir <sku> <loja> [recusar]`, `vender`, `receber`, `pedidos`, `sair`.
 
-### 2. Interface Gráfica e Testes de GUI (`Qt 6 / qmake`)
+## Interface gráfica e testes da GUI (Qt 6 / qmake)
 
-**Pelo Qt Creator:**
+Abra **`qt/AutoEstoque.pro`** no Qt Creator (kit Qt 6 Desktop) e compile tudo: gera as 3 bibliotecas, o
+`AutoEstoqueQt` e o `testeGui` em `bin/`. Pelo terminal: `cd qt && qmake AutoEstoque.pro && make`
+(`mingw32-make` no Windows). Veja [doc/INTEGRACAO_QT.md](doc/INTEGRACAO_QT.md).
 
-* Abra `qt/AutoEstoqueQt.pro` para compilar e executar a interface gráfica interativa (`bin/AutoEstoqueQt.exe`).
-* Abra `test/gui/GuiTests.pro` para compilar e executar a suíte de testes automatizados da interface com `QtTest` (`bin/testeGui.exe`).
+## Rastreabilidade de testes
 
-**Pelo terminal (com a pasta `bin` do Qt no `PATH`):**
+| O quê | Arquivo | Quantidade |
+|---|---|---|
+| Unitários (1 função por método, 1 `run_unit_tests_*` por classe) | `test/unit/` | 16 grupos |
+| Funcionais F01–F06 | `test/funcional/funcional_tests.cpp` | 6 |
+| Aceitação BDD (Gherkin em português) | `test/bdd/features/*.feature` | 20 cenários |
+| Aceitação da GUI (QtTest) | `test/gui/test_gui.cpp` | 15 casos (+ init/cleanup) |
 
-```bash
-# Aplicação gráfica
-cd qt
-qmake AutoEstoqueQt.pro
-mingw32-make
-../bin/AutoEstoqueQt.exe
-
-# Testes automatizados da GUI
-cd ../test/gui
-qmake GuiTests.pro
-mingw32-make
-../../bin/testeGui.exe
-
-```
-
-## Rastreabilidade de Testes
-
-| Camada / Funcionalidade | Arquivo de Teste | Cobertura |
-| --- | --- | --- |
-| **F01** (Consulta de filiais) | `test/funcional/funcional_tests.cpp` | `consultarDisponibilidadeFuncionalTest()` (T01–T04) |
-| **F02** (Sugestão de transferência) | `test/funcional/funcional_tests.cpp` | `sugerirTransferenciaFuncionalTest()` (T01–T03) |
-| **F03** (Pedido ao fornecedor) | `test/funcional/funcional_tests.cpp` | `gerarPedidoAoFornecedorFuncionalTest()` (T01–T06) |
-| **Regras e validações isoladas** | `test/unit/unit_tests.cpp` | Testes unitários de fronteira e validação da API |
-| **Interface Gráfica (`MainWindow`)** | `test/gui/test_gui.cpp` | 16 casos de teste via `QtTest` cobrindo F01–F03 e estado da UI |
+Os testes unitários e funcionais usam `assert`/exceções e rodam sem dependências externas.
