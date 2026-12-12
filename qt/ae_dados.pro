@@ -4,9 +4,9 @@ TEMPLATE = lib
 CONFIG += shared unversioned_libname unversioned_soname
 CONFIG -= qt
 TARGET = ae_dados
-DEFINES += AE_CONSTRUINDO_DADOS SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION
-INCLUDEPATH += $$PWD/../src/dados $$PWD/../third_party/sqlite
-SOURCES += $$files($$PWD/../src/dados/*.cpp) $$PWD/../third_party/sqlite/sqlite3.c
+DEFINES += AE_CONSTRUINDO_DADOS
+INCLUDEPATH += $$PWD/../src/dados
+SOURCES += $$files($$PWD/../src/dados/*.cpp)
 HEADERS += $$files($$PWD/../src/dados/*.hpp) $$files($$PWD/../include/*.hpp)
-QMAKE_CFLAGS += -w
+LIBS += -lsqlite3
 unix: LIBS += -lpthread

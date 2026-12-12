@@ -9,13 +9,13 @@
 # Linux/macOS: libae_*.so  |  Windows (MinGW/MSYS2): ae_*.dll  (todos em bin/)
 
 CXX ?= g++
-CC  ?= gcc
 BIN := bin
 OBJ := $(BIN)/obj
 
 CPPFLAGS ?= -Iinclude -Isrc/negocio -Isrc/dados -Isrc/apresentacao -Isrc
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic -O2
-CFLAGS_SQLITE := -O2 -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -w
+SQLITE_CFLAGS ?=
+SQLITE_LIBS ?= -lsqlite3
 
 ifeq ($(OS),Windows_NT)
 EXE   := .exe
@@ -46,7 +46,7 @@ SRC_NEG   := $(wildcard src/negocio/*.cpp)
 SRC_APRES := $(wildcard src/apresentacao/*.cpp)
 SRC_DEMO  := $(wildcard src/demo/*.cpp)
 
-OBJ_DADOS := $(patsubst src/dados/%.cpp,$(OBJ)/dados/%.o,$(SRC_DADOS)) $(OBJ)/dados/sqlite3.o
+OBJ_DADOS := $(patsubst src/dados/%.cpp,$(OBJ)/dados/%.o,$(SRC_DADOS))
 OBJ_NEG   := $(patsubst src/negocio/%.cpp,$(OBJ)/negocio/%.o,$(SRC_NEG))
 OBJ_APRES := $(patsubst src/apresentacao/%.cpp,$(OBJ)/apresentacao/%.o,$(SRC_APRES))
 OBJ_DEMO  := $(patsubst src/demo/%.cpp,$(OBJ)/demo/%.o,$(SRC_DEMO))
@@ -62,11 +62,8 @@ $(OBJ)/dados $(OBJ)/negocio $(OBJ)/apresentacao $(OBJ)/demo $(OBJ)/unit $(OBJ)/f
 	mkdir -p $@
 
 # ---- componentes dinamicos -------------------------------------------------
-$(OBJ)/dados/sqlite3.o: third_party/sqlite/sqlite3.c | $(OBJ)/dados
-	$(CC) $(CFLAGS_SQLITE) $(PIC) -c $< -o $@
-
 $(OBJ)/dados/%.o: src/dados/%.cpp | $(OBJ)/dados
-	$(CXX) $(CPPFLAGS) -Ithird_party/sqlite -DAE_CONSTRUINDO_DADOS $(CXXFLAGS) $(PIC) -MMD -MP -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(SQLITE_CFLAGS) -DAE_CONSTRUINDO_DADOS $(CXXFLAGS) $(PIC) -MMD -MP -c $< -o $@
 
 $(OBJ)/negocio/%.o: src/negocio/%.cpp | $(OBJ)/negocio
 	$(CXX) $(CPPFLAGS) -DAE_CONSTRUINDO_NEGOCIO $(CXXFLAGS) $(PIC) -MMD -MP -c $< -o $@
@@ -75,7 +72,7 @@ $(OBJ)/apresentacao/%.o: src/apresentacao/%.cpp | $(OBJ)/apresentacao
 	$(CXX) $(CPPFLAGS) -DAE_CONSTRUINDO_APRESENTACAO $(CXXFLAGS) $(PIC) -MMD -MP -c $< -o $@
 
 $(LIB_DADOS): $(OBJ_DADOS)
-	$(CXX) -shared $^ -o $@ $(call implib,ae_dados) $(LIBSYS)
+	$(CXX) -shared $^ -o $@ $(call implib,ae_dados) $(SQLITE_LIBS) $(LIBSYS)
 
 $(LIB_NEG): $(OBJ_NEG)
 	$(CXX) -shared $^ -o $@ $(call implib,ae_negocio)

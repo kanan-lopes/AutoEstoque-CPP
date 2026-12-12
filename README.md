@@ -26,7 +26,6 @@ AutoEstoque-CPP/
 │   ├── apresentacao/        # componente ae_apresentacao: interface de console
 │   ├── gui/                 # componente ae_apresentacao_gui: janela Qt (+ .ui)
 │   └── demo/                # dublês e exemplo de política do cliente (compilados com quem usa)
-├── third_party/sqlite/      # SQLite 3.46.1 (amalgamation, domínio público) — nada a instalar
 ├── qt/                      # projetos qmake: AutoEstoque.pro (raiz), componentes, executável da GUI
 ├── test/
 │   ├── unit/                # unit_<Classe>.h/.cpp  +  unit_tests.* (globais)  +  main.cpp
@@ -39,6 +38,11 @@ AutoEstoque-CPP/
 
 ## Build e execução (g++ e GNU Make — Linux, ou MinGW/MSYS2 no Windows)
 
+Instale o SQLite como dependência externa antes de compilar.
+No MSYS2 UCRT64: `pacman -S --needed mingw-w64-ucrt-x86_64-sqlite3`.
+No Debian/Ubuntu: `sudo apt install libsqlite3-dev`.
+No Windows, execute os binários no UCRT64 ou disponibilize as DLLs de runtime no PATH.
+
 ```bash
 make                       # bin/autoestoque + libae_dados / libae_negocio / libae_apresentacao
 ./bin/autoestoque          # console; banco em ./autoestoque.db  (ou: ./bin/autoestoque outro.db)
@@ -48,7 +52,7 @@ make docs                  # Doxygen -> doc/api/html/index.html
 make clean
 ```
 
-No Windows (MSYS2 MinGW64): `mingw32-make` e `mingw32-make test`; as DLLs ficam em `bin/` junto do `.exe`.
+No Windows (MSYS2 UCRT64): `make OS=Windows_NT` e `make OS=Windows_NT test`; as DLLs ficam em `bin/` junto do `.exe`.
 
 Comandos do console (`ajuda` lista todos): `produto`, `produtos`, `filial`, `filiais`, `transferir`,
 `pedir <sku> <loja> [recusar]`, `vender`, `receber`, `pedidos`, `sair`.
@@ -68,4 +72,4 @@ Abra **`qt/AutoEstoque.pro`** no Qt Creator (kit Qt 6 Desktop) e compile tudo: g
 | Aceitação BDD (Gherkin em português) | `test/bdd/features/*.feature` | 20 cenários |
 | Aceitação da GUI (QtTest) | `test/gui/test_gui.cpp` | 15 casos (+ init/cleanup) |
 
-Os testes unitários e funcionais usam `assert`/exceções e rodam sem dependências externas.
+Os testes unitários e funcionais usam `assert`/exceções e utilizam o SQLite instalado no ambiente.

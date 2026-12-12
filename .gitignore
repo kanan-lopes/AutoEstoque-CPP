@@ -11,6 +11,9 @@
 *.d
 *.db
 
+# Dependencia externa
+/third_party/sqlite/
+
 # Documentacao gerada
 /doc/api/
 
@@ -28,6 +31,8 @@ moc_*.cpp
 moc_*.h
 *.moc
 Makefile.*
+/qt/Makefile
+/test/gui/Makefile
 qt/obj/
 qt/moc/
 qt/ui/
