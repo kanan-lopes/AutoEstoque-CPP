@@ -6,6 +6,8 @@
 #include "TiposDominio.hpp"
 #include "IConsultaFiliais.hpp"
 #include "IEnvioPedidos.hpp"
+#include "Exportacao.hpp"
+#include "IPoliticaReposicao.hpp"
 
 namespace autoestoque {
 
@@ -15,14 +17,18 @@ public:
     virtual ~IServicoReposicao() = default;
 
     // Factory Method: cria instância concreta sem expor ServicoReposicaoImpl aos clientes.
-    static std::unique_ptr<IServicoReposicao> criar(IConsultaFiliais& consulta,
+    static AE_NEGOCIO_API std::unique_ptr<IServicoReposicao> criar(IConsultaFiliais& consulta,
                                                     IEnvioPedidos& envio,
                                                     double distanciaMaxKm,
                                                     int quantidadeRazoavel);
 
-    static std::unique_ptr<IServicoReposicao> criar(IConsultaFiliais& consulta,
+    static AE_NEGOCIO_API std::unique_ptr<IServicoReposicao> criar(IConsultaFiliais& consulta,
                                                     IEnvioPedidos& envio,
                                                     ConfiguracaoReposicao configuracao);
+
+    static AE_NEGOCIO_API std::unique_ptr<IServicoReposicao> criar(
+        IConsultaFiliais& consulta, IEnvioPedidos& envio,
+        ConfiguracaoReposicao configuracao, std::shared_ptr<IPoliticaReposicao> politica);
 
     // F01: retorna apenas filiais dentro da distância e da disponibilidade configuradas.
     virtual std::vector<OfertaFilial> consultarDisponibilidade(const Produto& produto) const = 0;

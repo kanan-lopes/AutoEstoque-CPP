@@ -1,22 +1,9 @@
-QT += core gui widgets testlib
-CONFIG += c++17 console
-CONFIG -= app_bundle
 TEMPLATE = app
+QT += widgets testlib
+CONFIG += console
+CONFIG -= app_bundle
 TARGET = testeGui
+include(../../qt/componentes.pri)
 
-DESTDIR = $$clean_path($$PWD/../../bin)
-
-SOURCES += \
-    test_gui.cpp \
-    ../../src/gui/mainwindow.cpp \
-    ../../src/ServicoReposicaoImpl.cpp
-
-HEADERS += \
-    ../../include/IServicoReposicao.hpp \
-    ../../include/IConsultaFiliais.hpp \
-    ../../include/IEnvioPedidos.hpp \
-    ../../include/TiposDominio.hpp \
-    ../../src/gui/mainwindow.hpp
-
-FORMS += ../../src/gui/mainwindow.ui
-INCLUDEPATH += ../../include ../../src ../../src/gui .
+SOURCES += test_gui.cpp
+LIBS += -L"$$DESTDIR" -lae_apresentacao_gui -lae_negocio -lae_dados
