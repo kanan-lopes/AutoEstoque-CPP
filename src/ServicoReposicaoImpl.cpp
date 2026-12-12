@@ -1,3 +1,7 @@
+/*!
+ * \file ServicoReposicaoImpl.cpp
+ * \brief Regras de reposição e fábricas de IServicoReposicao.
+ */
 #include "ServicoReposicaoImpl.hpp"
 
 #include <algorithm>
@@ -8,35 +12,38 @@ namespace autoestoque {
 std::unique_ptr<IServicoReposicao>
 IServicoReposicao::criar(IConsultaFiliais& consulta, IEnvioPedidos& envio,
                          double distanciaMaxKm, int quantidadeRazoavel) {
-    return std::make_unique<ServicoReposicaoImpl>(consulta, envio, distanciaMaxKm, quantidadeRazoavel);
+    return criar(consulta, envio, ConfiguracaoReposicao{distanciaMaxKm, quantidadeRazoavel});
 }
 
 std::unique_ptr<IServicoReposicao>
 IServicoReposicao::criar(IConsultaFiliais& consulta, IEnvioPedidos& envio,
                          ConfiguracaoReposicao configuracao) {
-    return std::make_unique<ServicoReposicaoImpl>(consulta, envio, configuracao);
+    return criar(consulta, envio, configuracao, IPoliticaReposicao::criarPadrao());
 }
 
-ServicoReposicaoImpl::ServicoReposicaoImpl(IConsultaFiliais& consulta, IEnvioPedidos& envio,
-                                           double distanciaMaxKm, int quantidadeRazoavel)
-    : ServicoReposicaoImpl(consulta, envio, ConfiguracaoReposicao{distanciaMaxKm, quantidadeRazoavel}) {}
+std::unique_ptr<IServicoReposicao>
+IServicoReposicao::criar(IConsultaFiliais& consulta, IEnvioPedidos& envio,
+                         ConfiguracaoReposicao configuracao,
+                         std::shared_ptr<IPoliticaReposicao> politica) {
+    return std::make_unique<ServicoReposicaoHandle>(consulta, envio, configuracao,
+                                                    std::move(politica));
+}
 
-ServicoReposicaoImpl::ServicoReposicaoImpl(IConsultaFiliais& consulta, IEnvioPedidos& envio,
-                                           ConfiguracaoReposicao configuracao)
-    : consulta_(consulta), envio_(envio), configuracao_(configuracao) {
+ServicoReposicaoBody::ServicoReposicaoBody(IConsultaFiliais& consulta, IEnvioPedidos& envio,
+                                           ConfiguracaoReposicao configuracao,
+                                           std::shared_ptr<IPoliticaReposicao> politica)
+    : consulta_(consulta), envio_(envio), configuracao_(configuracao),
+      politica_(std::move(politica)) {
     if (configuracao_.distanciaMaxKm < 0 || configuracao_.quantidadeRazoavel <= 0) {
         throw std::invalid_argument("Parâmetros de reposição inválidos");
     }
-}
-
-bool ServicoReposicaoImpl::produtoValido(const Produto& p) const {
-    return !p.sku.empty() && !p.fornecedorId.empty() &&
-           p.quantidadeAtual >= 0 && p.pontoPedido >= 0 &&
-           p.estoqueMaximo >= p.pontoPedido;
+    if (!politica_) {
+        throw std::invalid_argument("Política de reposição nula");
+    }
 }
 
 std::vector<OfertaFilial>
-ServicoReposicaoImpl::consultarDisponibilidade(const Produto& produto) const {
+ServicoReposicaoBody::consultarDisponibilidade(const Produto& produto) const {
     if (!produtoValido(produto)) return {};
 
     std::vector<OfertaFilial> ofertas;
@@ -52,42 +59,38 @@ ServicoReposicaoImpl::consultarDisponibilidade(const Produto& produto) const {
         if (a.distanciaKm != b.distanciaKm) return a.distanciaKm < b.distanciaKm;
         return a.lojaId < b.lojaId;
     });
-
     return ofertas;
 }
 
 SugestaoTransferencia
-ServicoReposicaoImpl::sugerirTransferencia(const Produto& produto) const {
-    if (!produtoValido(produto) || produto.quantidadeAtual > produto.pontoPedido) {
+ServicoReposicaoBody::sugerirTransferencia(const Produto& produto) const {
+    if (!produtoValido(produto) || !politica_->precisaRepor(produto)) {
         return {false, "", 0};
     }
-
     const auto ofertas = consultarDisponibilidade(produto);
     if (ofertas.empty()) return {false, "", 0};
-
     return {true, ofertas.front().lojaId, ofertas.front().quantidade};
 }
 
 ResultadoPedido
-ServicoReposicaoImpl::gerarPedidoAoFornecedor(const Produto& produto,
+ServicoReposicaoBody::gerarPedidoAoFornecedor(const Produto& produto,
                                               const std::string& lojaSolicitante,
                                               bool transferenciaRecusada) {
     if (!produtoValido(produto) || lojaSolicitante.empty()) {
         return {StatusPedido::DadosInvalidos, 0};
     }
-    if (produto.quantidadeAtual > produto.pontoPedido) {
+    if (!politica_->precisaRepor(produto)) {
         return {StatusPedido::EstoqueAdequado, 0};
     }
     if (sugerirTransferencia(produto).disponivel && !transferenciaRecusada) {
         return {StatusPedido::AguardandoDecisao, 0};
     }
 
-    const int quantidade = produto.estoqueMaximo - produto.quantidadeAtual;
+    const int quantidade = politica_->quantidadeDoPedido(produto);
     if (quantidade <= 0) return {StatusPedido::DadosInvalidos, 0};
 
     const Pedido pedido{produto.sku, produto.fornecedorId, lojaSolicitante, quantidade};
     if (!envio_.enviar(pedido)) return {StatusPedido::FalhaEnvio, quantidade};
-
     return {StatusPedido::Gerado, quantidade};
 }
 
