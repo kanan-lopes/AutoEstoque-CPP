@@ -11,6 +11,12 @@ A GUI é uma **apresentação** alternativa: `src/gui/` compila no componente `a
 | `qt/AutoEstoqueQt.pro`, `qt/main.cpp` | executável: abre o SQLite, semeia filiais de demonstração, injeta as portas na `MainWindow` |
 | `test/gui/GuiTests.pro`, `test/gui/test_gui.cpp` | testes de aceitação com QtTest |
 
+O componente de dados usa a biblioteca SQLite instalada. Instale o pacote de desenvolvimento
+correspondente ao compilador do kit. Se o Qt Creator estiver fora do ambiente do MSYS2,
+configure `SQLITE_INCLUDE_DIR` e `SQLITE_LIB_DIR` no ambiente de compilação do projeto
+(por exemplo, `C:/msys64/mingw64/include` e `C:/msys64/mingw64/lib` para MinGW64).
+Para executar no Windows, inclua a pasta `bin` dessa instalação no `PATH` do ambiente de execução.
+
 Banco da GUI: variável de ambiente `AUTOESTOQUE_DB` ou `autoestoque.db` ao lado do executável.
 
 ## Passo a passo (Qt Creator, Windows/MinGW)

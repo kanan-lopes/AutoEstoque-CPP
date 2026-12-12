@@ -51,9 +51,8 @@ interfaces de `include/`. Trocar SQLite por MySQL = nova `IFabricaDados`; trocar
 
 ## Persistência
 
-SQLite embutido (`third_party/sqlite`, domínio público), compilado dentro de `ae_dados` — não
-exige instalar nada, inclusive no Windows. Tabelas `produto`, `oferta_filial` e `pedido`, criadas
-por `GerenciadorConexao::abrir`. SQL sempre com parâmetros ligados (sem concatenação).
+O componente `ae_dados` liga com a biblioteca SQLite instalada no sistema. As tabelas
+`produto`, `oferta_filial` e `pedido` são criadas por `GerenciadorConexao::abrir`. SQL sempre com parâmetros ligados (sem concatenação).
 O envio ao fornecedor continua **simulado**: `IPedidoRepositorio::enviar` grava o pedido.
 
 ## Limitações conhecidas (honestidade)
