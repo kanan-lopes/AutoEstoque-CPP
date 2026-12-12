@@ -1,3 +1,4 @@
+#include "IFabricaDados.hpp"
 #include <QtTest/QtTest>
 
 #include "gui/mainwindow.hpp"
@@ -56,6 +57,7 @@ void clicar(MainWindow& janela, const char* id) {
 class GuiTests : public QObject {
     Q_OBJECT
 private slots:
+    void consultaEPedidoPersistidosNoSqlite();
     void estadoInicialNoPontoDePedido();
     void vendaAtualizaAlerta();
     void semEstoqueBloqueiaVenda();
@@ -257,6 +259,33 @@ void GuiTests::alteracaoDeDadosLimpaResultadosAnteriores() {
     QCOMPARE(tabela->rowCount(), 1);
     quantidade->setValue(4);
     QCOMPARE(tabela->rowCount(), 0);
+}
+
+void GuiTests::consultaEPedidoPersistidosNoSqlite() {
+    auto fabrica = IFabricaDados::criarSqlite(":memory:");
+    auto ofertas = fabrica->criarOfertaRepositorio();
+    auto pedidos = fabrica->criarPedidoRepositorio();
+    ofertas->salvar("SSD480", {"FILIAL-BANCO", 4.0, 8});
+
+    MainWindow janela(*ofertas, *pedidos);
+    janela.show();
+    clicar(janela, "botaoConsultarFiliais");
+
+    const auto* tabela = obter<QTableWidget>(janela, "tabelaFiliais");
+    QVERIFY(tabela);
+    QCOMPARE(tabela->rowCount(), 1);
+    QVERIFY(tabela->item(0, 0));
+    QCOMPARE(tabela->item(0, 0)->text(), QString("FILIAL-BANCO"));
+
+    auto* recusa = obter<QCheckBox>(janela, "checkRecusarTransferencia");
+    QVERIFY(recusa);
+    recusa->setChecked(true);
+    clicar(janela, "botaoGerarPedido");
+
+    const auto gravados = fabrica->criarPedidoRepositorio()->listar();
+    QCOMPARE(gravados.size(), std::size_t{1});
+    QCOMPARE(gravados.front().quantidade, 15);
+    QVERIFY(gravados.front().sku == "SSD480");
 }
 
 QTEST_MAIN(GuiTests)
