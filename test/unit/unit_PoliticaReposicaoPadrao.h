@@ -1,0 +1,8 @@
+#ifndef UNIT_POLITICAREPOSICAOPADRAO
+#define UNIT_POLITICAREPOSICAOPADRAO
+void unit_PoliticaReposicaoPadrao_constructor(void);
+void unit_PoliticaReposicaoPadrao_criarPadrao(void);
+void unit_PoliticaReposicaoPadrao_precisaRepor(void);
+void unit_PoliticaReposicaoPadrao_quantidadeDoPedido(void);
+void run_unit_tests_PoliticaReposicaoPadrao(void);
+#endif

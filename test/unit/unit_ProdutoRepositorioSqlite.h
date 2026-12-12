@@ -1,0 +1,8 @@
+#ifndef UNIT_PRODUTOREPOSITORIOSQLITE
+#define UNIT_PRODUTOREPOSITORIOSQLITE
+void unit_ProdutoRepositorioSqlite_salvar(void);
+void unit_ProdutoRepositorioSqlite_buscar(void);
+void unit_ProdutoRepositorioSqlite_listar(void);
+void unit_ProdutoRepositorioSqlite_remover(void);
+void run_unit_tests_ProdutoRepositorioSqlite(void);
+#endif

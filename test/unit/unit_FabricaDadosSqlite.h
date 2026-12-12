@@ -1,0 +1,8 @@
+#ifndef UNIT_FABRICADADOSSQLITE
+#define UNIT_FABRICADADOSSQLITE
+void unit_FabricaDadosSqlite_criarSqlite(void);
+void unit_FabricaDadosSqlite_criarProdutoRepositorio(void);
+void unit_FabricaDadosSqlite_criarOfertaRepositorio(void);
+void unit_FabricaDadosSqlite_criarPedidoRepositorio(void);
+void run_unit_tests_FabricaDadosSqlite(void);
+#endif

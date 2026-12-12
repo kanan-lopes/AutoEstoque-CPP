@@ -1,8 +1,9 @@
+# Executavel da GUI: raiz de composicao (injeta dados -> negocio -> apresentacao).
+include(comum.pri)
 TEMPLATE = app
-QT += widgets
-CONFIG -= app_bundle
+QT += core gui widgets
 TARGET = AutoEstoqueQt
-include(componentes.pri)
-
-SOURCES += main_sqlite.cpp
-LIBS += -L"$$DESTDIR" -lae_apresentacao_gui -lae_negocio -lae_dados
+SOURCES += main.cpp
+INCLUDEPATH += $$PWD/../src
+LIBS += -L$$DESTDIR -lae_apresentacao_gui -lae_negocio -lae_dados
+unix: QMAKE_RPATHDIR += $$DESTDIR

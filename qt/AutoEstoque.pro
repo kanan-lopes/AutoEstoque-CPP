@@ -1,11 +1,5 @@
+# Projeto raiz (abra este no Qt Creator): 3 bibliotecas + executavel da GUI + testes da GUI.
 TEMPLATE = subdirs
-SUBDIRS += dados negocio apresentacao aplicativo testes
-
-dados.file = ae_dados.pro
-negocio.file = ae_negocio.pro
-apresentacao.file = ae_apresentacao_gui.pro
-apresentacao.depends = negocio
-aplicativo.file = AutoEstoqueQt.pro
-aplicativo.depends = dados negocio apresentacao
-testes.file = ../test/gui/GuiTests.pro
-testes.depends = dados negocio apresentacao
+CONFIG += ordered
+SUBDIRS += ae_dados.pro ae_negocio.pro ae_apresentacao_gui.pro AutoEstoqueQt.pro \
+           ../test/gui/GuiTests.pro

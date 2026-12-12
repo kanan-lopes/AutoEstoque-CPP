@@ -1,6 +1,12 @@
 #include "funcional_tests.h"
 #include "IServicoReposicao.hpp"
+#include "IServicoEstoque.hpp"
+#include "IFabricaDados.hpp"
+#include "IConsultaFiliaisComposta.hpp"
+#include "demo/PoliticaLoteMultiplo.hpp"
 
+#include <cstdio>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -129,4 +135,73 @@ void gerarPedidoAoFornecedorFuncionalTest() {
         const auto r = s->gerarPedidoAoFornecedor(invalido, "MATRIZ", false);
         exigir(r.status == StatusPedido::DadosInvalidos && e.enviados.empty(), "F03-T06 dados invalidos");
     }
+}
+
+// F04: o estoque e os pedidos sobrevivem a um "reinicio" do sistema (banco em arquivo).
+void persistenciaFuncionalTest() {
+    const std::string arquivo = "funcional_persistencia_tmp.db";
+    std::remove(arquivo.c_str());
+    {
+        auto fabrica = IFabricaDados::criarSqlite(arquivo);
+        auto produtos = fabrica->criarProdutoRepositorio();
+        auto ofertas = fabrica->criarOfertaRepositorio();
+        auto pedidos = fabrica->criarPedidoRepositorio();
+        auto estoque = IServicoEstoque::criar(*produtos);
+        auto servico = IServicoReposicao::criar(*ofertas, *pedidos, 10, 3);
+
+        estoque->cadastrarProduto(produto(8));
+        exigir(estoque->registrarVenda("SSD480", 3), "F04-T01 venda registrada");
+        const auto atual = estoque->obterProduto("SSD480");
+        exigir(atual && atual->quantidadeAtual == 5, "F04-T02 saldo apos venda");
+        const auto r = servico->gerarPedidoAoFornecedor(*atual, "MATRIZ", false);
+        exigir(r.status == StatusPedido::Gerado && pedidos->listar().size() == 1, "F04-T03 pedido gravado");
+    }
+    {
+        // Novo "processo": reabre o mesmo arquivo e confere o que foi gravado.
+        auto fabrica = IFabricaDados::criarSqlite(arquivo);
+        auto produtos = fabrica->criarProdutoRepositorio();
+        auto pedidos = fabrica->criarPedidoRepositorio();
+        const auto p = IServicoEstoque::criar(*produtos)->obterProduto("SSD480");
+        exigir(p && p->quantidadeAtual == 5, "F04-T04 estoque persistido");
+        const auto lista = pedidos->listar();
+        exigir(lista.size() == 1 && lista[0].quantidade == 15 && lista[0].lojaSolicitante == "MATRIZ",
+               "F04-T05 pedido persistido");
+    }
+    std::remove(arquivo.c_str());
+}
+
+// F05: consulta em rede feita de regioes, que sao feitas de filiais (Composite).
+void redeCompostaFuncionalTest() {
+    ConsultaFake itabira({{"ITABIRA", 3.0, 7}});
+    ConsultaFake sp({{"SP", 9.0, 4}});
+    ConsultaFake rj({{"RJ", 25.0, 9}});   // fora do raio de 10 km
+    auto mg = IConsultaFiliaisComposta::criar("MG");
+    mg->adicionar(std::make_shared<ConsultaFake>(itabira));
+    auto sudeste = IConsultaFiliaisComposta::criar("Sudeste");
+    sudeste->adicionar(mg);
+    sudeste->adicionar(std::make_shared<ConsultaFake>(sp));
+    auto brasil = IConsultaFiliaisComposta::criar("Brasil");
+    brasil->adicionar(sudeste);
+    brasil->adicionar(std::make_shared<ConsultaFake>(rj));
+
+    EnvioFake e;
+    auto s = IServicoReposicao::criar(*brasil, e, 10, 3);
+    const auto ofertas = s->consultarDisponibilidade(produto());
+    exigir(ofertas.size() == 2 && ofertas[0].lojaId == "ITABIRA" && ofertas[1].lojaId == "SP",
+           "F05-T01 rede em tres niveis filtrada por raio");
+    exigir(s->sugerirTransferencia(produto()).lojaId == "ITABIRA", "F05-T02 sugestao pela rede");
+}
+
+// F06: a aplicacao customiza a regra do framework (lote multiplo de 10).
+void politicaCustomizadaFuncionalTest() {
+    ConsultaFake c;
+    EnvioFake e;
+    auto padrao = IServicoReposicao::criar(c, e, ConfiguracaoReposicao{10, 3});
+    exigir(padrao->gerarPedidoAoFornecedor(produto(5), "MATRIZ", false).quantidadeSolicitada == 15,
+           "F06-T01 politica padrao pede 15");
+    auto lote = IServicoReposicao::criar(c, e, ConfiguracaoReposicao{10, 3},
+                                         std::make_shared<PoliticaLoteMultiploHandle>(10));
+    const auto r = lote->gerarPedidoAoFornecedor(produto(5), "MATRIZ", false);
+    exigir(r.status == StatusPedido::Gerado && r.quantidadeSolicitada == 20 &&
+           e.enviados.back().quantidade == 20, "F06-T02 politica da aplicacao pede 20");
 }

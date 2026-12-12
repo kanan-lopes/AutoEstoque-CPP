@@ -58,4 +58,5 @@ Critérios: estoque abaixo, igual e acima do máximo.
 - execução presencial dos testes no aceite.
 
 ## 7. Qt
-A interface Qt do AutoEstoque será acrescentada em uma sprint negociada. Este Makefile atende à base C++ pura, mas **não compila automaticamente arquivos que exigem Qt/moc**; adaptar o build ao introduzir a interface.
+A interface Qt e o seu build (qmake) estao em `qt/` e `test/gui/`; o `Makefile` compila apenas a parte C++ pura
+(componentes, executavel de console e testes unit/funcional/BDD). Veja o `README.md`.

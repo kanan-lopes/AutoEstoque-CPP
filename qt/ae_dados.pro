@@ -1,14 +1,12 @@
+# Componente 1/3 - DADOS: SQLite + Data Mappers + Singleton + Abstract Factory.
+include(comum.pri)
 TEMPLATE = lib
-QT -= core gui
-CONFIG += shared
+CONFIG += shared unversioned_libname unversioned_soname
+CONFIG -= qt
 TARGET = ae_dados
-include(componentes.pri)
-
-DEFINES += AE_CONSTRUINDO_DADOS
-SOURCES += $$files(../src/dados/*.cpp)
-
-SQLITE_INCLUDE_DIR = $$(SQLITE_INCLUDE_DIR)
-SQLITE_LIB_DIR = $$(SQLITE_LIB_DIR)
-!isEmpty(SQLITE_INCLUDE_DIR): INCLUDEPATH += "$$SQLITE_INCLUDE_DIR"
-!isEmpty(SQLITE_LIB_DIR): LIBS += -L"$$SQLITE_LIB_DIR"
-LIBS += -lsqlite3
+DEFINES += AE_CONSTRUINDO_DADOS SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION
+INCLUDEPATH += $$PWD/../src/dados $$PWD/../third_party/sqlite
+SOURCES += $$files($$PWD/../src/dados/*.cpp) $$PWD/../third_party/sqlite/sqlite3.c
+HEADERS += $$files($$PWD/../src/dados/*.hpp) $$files($$PWD/../include/*.hpp)
+QMAKE_CFLAGS += -w
+unix: LIBS += -lpthread

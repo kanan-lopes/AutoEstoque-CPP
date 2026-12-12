@@ -8,6 +8,11 @@
 *.exe
 *.obj
 *.out
+*.d
+*.db
+
+# Documentacao gerada
+/doc/api/
 
 # Qt Creator / qmake / builds
 build*/
@@ -22,8 +27,13 @@ ui_*.h
 moc_*.cpp
 moc_*.h
 *.moc
-qt/Makefile*
-test/gui/Makefile*
+Makefile.*
+qt/obj/
+qt/moc/
+qt/ui/
+test/gui/obj/
+test/gui/moc/
+test/gui/ui/
 
 # IDEs
 .vscode/

@@ -1,11 +1,13 @@
+# Componente 3/3 - APRESENTACAO (GUI Qt Widgets). Depende so das interfaces de negocio.
+include(comum.pri)
 TEMPLATE = lib
-QT += widgets
-CONFIG += shared
+CONFIG += shared unversioned_libname unversioned_soname
+QT += core gui widgets
 TARGET = ae_apresentacao_gui
-include(componentes.pri)
-
 DEFINES += AE_CONSTRUINDO_APRESENTACAO
-LIBS += -L"$$DESTDIR" -lae_negocio
-SOURCES += ../src/gui/mainwindow.cpp
-HEADERS += ../src/gui/mainwindow.hpp
-FORMS += ../src/gui/mainwindow.ui
+INCLUDEPATH += $$PWD/../src $$PWD/../src/gui
+SOURCES += $$PWD/../src/gui/mainwindow.cpp
+HEADERS += $$PWD/../src/gui/mainwindow.hpp $$files($$PWD/../include/*.hpp)
+FORMS += $$PWD/../src/gui/mainwindow.ui
+# MainWindow chama IServicoReposicao::criar (fabrica do componente de negocio).
+LIBS += -L$$DESTDIR -lae_negocio

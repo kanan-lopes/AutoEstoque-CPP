@@ -26,6 +26,7 @@ AutoEstoque-CPP/
 │   ├── apresentacao/        # componente ae_apresentacao: interface de console
 │   ├── gui/                 # componente ae_apresentacao_gui: janela Qt (+ .ui)
 │   └── demo/                # dublês e exemplo de política do cliente (compilados com quem usa)
+├── third_party/sqlite/      # SQLite 3.46.1 (amalgamation, domínio público) — nada a instalar
 ├── qt/                      # projetos qmake: AutoEstoque.pro (raiz), componentes, executável da GUI
 ├── test/
 │   ├── unit/                # unit_<Classe>.h/.cpp  +  unit_tests.* (globais)  +  main.cpp
@@ -37,16 +38,6 @@ AutoEstoque-CPP/
 ```
 
 ## Build e execução (g++ e GNU Make — Linux, ou MinGW/MSYS2 no Windows)
-
-Instale os cabeçalhos e a biblioteca de desenvolvimento do SQLite antes de compilar.
-
-- Debian/Ubuntu: `sudo apt install libsqlite3-dev`.
-- MSYS2 MinGW64: `pacman -S mingw-w64-x86_64-sqlite3`. Use o terminal MinGW64.
-  A DLL do SQLite deve estar no `PATH` também ao executar o programa.
-
-Para uma instalação em um diretório customizado, passe `SQLITE_CPPFLAGS=-I/caminho/include`
-e `SQLITE_LIBS="-L/caminho/lib -lsqlite3"` ao Makefile. No Qt Creator, veja
-[Integração Qt](doc/INTEGRACAO_QT.md) para configurar os caminhos do kit.
 
 ```bash
 make                       # bin/autoestoque + libae_dados / libae_negocio / libae_apresentacao
@@ -77,4 +68,4 @@ Abra **`qt/AutoEstoque.pro`** no Qt Creator (kit Qt 6 Desktop) e compile tudo: g
 | Aceitação BDD (Gherkin em português) | `test/bdd/features/*.feature` | 20 cenários |
 | Aceitação da GUI (QtTest) | `test/gui/test_gui.cpp` | 15 casos (+ init/cleanup) |
 
-Os testes unitários e funcionais usam `assert`/exceções e são compilados com a biblioteca SQLite do sistema.
+Os testes unitários e funcionais usam `assert`/exceções e rodam sem dependências externas.
