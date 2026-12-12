@@ -17,7 +17,7 @@ flowchart LR
 
 | Componente | Linux | Windows | Conteúdo |
 |---|---|---|---|
-| Dados | `libae_dados.so` | `ae_dados.dll` | `GerenciadorConexao` (Singleton), repositórios SQLite (Data Mapper), `FabricaDadosSqlite` (Abstract Factory), SQLite 3.46.1 embutido em `third_party/` |
+| Dados | `libae_dados.so` | `ae_dados.dll` | `GerenciadorConexao` (Singleton), repositórios SQLite (Data Mapper), `FabricaDadosSqlite` (Abstract Factory), SQLite instalado como dependência externa |
 | Negócio | `libae_negocio.so` | `ae_negocio.dll` | `ServicoReposicao`, `ServicoEstoque`, política padrão, `ConsultaFiliaisComposta` |
 | Apresentação | `libae_apresentacao.so` (console) / `libae_apresentacao_gui.so` (Qt) | idem `.dll` | interface com o usuário |
 | Executável | `bin/autoestoque` / `bin/AutoEstoqueQt` | `.exe` | só `main`: monta as peças |
@@ -51,8 +51,8 @@ interfaces de `include/`. Trocar SQLite por MySQL = nova `IFabricaDados`; trocar
 
 ## Persistência
 
-SQLite embutido (`third_party/sqlite`, domínio público), compilado dentro de `ae_dados` — não
-exige instalar nada, inclusive no Windows. Tabelas `produto`, `oferta_filial` e `pedido`, criadas
+SQLite vinculado ao componente `ae_dados` como biblioteca externa. Instale o pacote de desenvolvimento
+correspondente ao compilador (ver README). Tabelas `produto`, `oferta_filial` e `pedido`, criadas
 por `GerenciadorConexao::abrir`. SQL sempre com parâmetros ligados (sem concatenação).
 O envio ao fornecedor continua **simulado**: `IPedidoRepositorio::enviar` grava o pedido.
 

@@ -15,6 +15,9 @@ Banco da GUI: variável de ambiente `AUTOESTOQUE_DB` ou `autoestoque.db` ao lado
 
 ## Passo a passo (Qt Creator, Windows/MinGW)
 
+Instale o SQLite no mesmo ambiente do compilador e do Qt. No MSYS2 UCRT64:
+`pacman -S --needed mingw-w64-ucrt-x86_64-sqlite3`. Execute a GUI e os testes nesse ambiente.
+
 1. Abrir `qt/AutoEstoque.pro`; escolher um kit Qt 6 Desktop (MinGW); Compilar tudo.
 2. Tudo é gerado em `bin/` (DLLs e executáveis juntos; o Windows procura as DLLs na pasta do `.exe`).
 3. Executar `AutoEstoqueQt`; executar `testeGui` para os testes automatizados.
